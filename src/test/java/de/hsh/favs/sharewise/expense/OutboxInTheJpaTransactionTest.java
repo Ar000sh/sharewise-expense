@@ -74,9 +74,16 @@ class OutboxInTheJpaTransactionTest {
 					Map.of("expenseId", staged.expenseId().value().toString()));
 		});
 
-		assertThat(expenses.findById(staged.expenseId().value())).isPresent();
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox WHERE message_id = ?", Integer.class, messageId))
-			.isEqualTo(1);
+		try {
+			assertThat(expenses.findById(staged.expenseId().value())).isPresent();
+			assertThat(
+					jdbc.queryForObject("SELECT count(*) FROM outbox WHERE message_id = ?", Integer.class, messageId))
+				.isEqualTo(1);
+		}
+		finally {
+			expenses.deleteById(staged.expenseId().value());
+			jdbc.update("DELETE FROM outbox WHERE message_id = ?", messageId);
+		}
 	}
 
 }

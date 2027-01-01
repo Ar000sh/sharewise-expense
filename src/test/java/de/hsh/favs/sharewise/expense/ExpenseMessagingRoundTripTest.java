@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.hsh.favs.sharewise.expense.application.ExpenseService;
+import de.hsh.favs.sharewise.expense.persistence.ExpenseRepository;
 import de.hsh.favs.sharewise.expense.shared.UserId;
 import de.hsh.favs.sharewise.messaging.MessageHeaders;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +31,7 @@ import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -63,11 +65,22 @@ class ExpenseMessagingRoundTripTest {
 	ExpenseService expenseService;
 
 	@Autowired
+	ExpenseRepository expenseRepository;
+
+	@Autowired
+	JdbcTemplate jdbc;
+
+	@Autowired
 	MutableClock clock;
 
 	@BeforeEach
 	void setUpQueues() {
 		clock.reset();
+		expenseRepository.deleteAll();
+		jdbc.update("DELETE FROM outbox");
+		jdbc.update("DELETE FROM processed_messages");
+		jdbc.update("DELETE FROM expense_known_members");
+		jdbc.update("DELETE FROM expense_known_groups");
 		Queue groupCommands = new Queue(TEST_GROUP_COMMANDS_QUEUE, false);
 		admin.declareQueue(groupCommands);
 		admin.declareBinding(
