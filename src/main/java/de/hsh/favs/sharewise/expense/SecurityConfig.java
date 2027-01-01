@@ -26,7 +26,7 @@ class SecurityConfig {
 			+ "\"status\":401,\"code\":\"UNAUTHENTICATED\",\"detail\":\"Missing or invalid token\"}";
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, JwtCallerConverter callerConverter) throws Exception {
 		AuthenticationEntryPoint unauthenticated = (request, response, refused) -> writeUnauthenticated(response);
 		return http.csrf(csrf -> csrf.disable())
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -38,8 +38,8 @@ class SecurityConfig {
 				.permitAll()
 				.anyRequest()
 				.authenticated())
-			.oauth2ResourceServer(server -> server.authenticationEntryPoint(unauthenticated).jwt(jwt -> {
-			}))
+			.oauth2ResourceServer(server -> server.authenticationEntryPoint(unauthenticated)
+				.jwt(jwt -> jwt.jwtAuthenticationConverter(callerConverter)))
 			.exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(unauthenticated))
 			.build();
 	}

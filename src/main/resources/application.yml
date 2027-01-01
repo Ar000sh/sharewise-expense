@@ -11,6 +11,9 @@ spring:
     url: jdbc:postgresql://localhost:5432/sharewise_expense
     username: sharewise_expense
     password: sharewise_expense
+    hikari:
+      # Five services plus the modulith and Keycloak share Postgres's 100 connections (deployment design F2).
+      maximum-pool-size: 5
   rabbitmq:
     # The local broker from docker-compose.yml of the sharewise repository. Tests use a container.
     host: localhost
@@ -33,8 +36,18 @@ spring:
 sharewise:
   messaging:
     service: expense
+    # Events consumed from sharewise.events for the local membership read copy (messages.md).
+    # Replies (expense.group-facts) arrive on expense.commands automatically and are not listed here.
     consumes:
-      - expense.pinged
+      - group.created
+      - group.member-joined
+      - group.member-left
+      - group.member-removed
+  expense:
+    # Deadline for a group.check-expense command before the pending expense/change is rejected (architecture design §4).
+    check-timeout: 60s
+    timeout-sweep-interval: 5s
+    timeout-enabled: true
 
 management:
   endpoints:
